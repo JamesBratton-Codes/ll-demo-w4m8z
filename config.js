@@ -3,12 +3,12 @@ window.SITE_CONFIG = {
   brand: "#LiquidityLogic™",
   logo: "assets/icons/mark.svg",
 
-  // <head> / SEO (replace example.com once the site is live so link previews work)
+  // <head> / SEO. Link previews read the tags written in index.html: change both together.
   meta: {
     title: "#LiquidityLogic™ | It's not Rocket Science",
     description: "Annual Logic Levels and multi-timeframe chart setups. Time and Price are Fractal. It's not Rocket Science. It's #LiquidityLogic™.",
     url: "https://jamesbratton-codes.github.io/ll-demo-w4m8z/",
-    image: "https://jamesbratton-codes.github.io/ll-demo-w4m8z/assets/img/ripple-banner.jpg",
+    image: "https://jamesbratton-codes.github.io/ll-demo-w4m8z/assets/img/og-image.jpg",
     themeColor: "#050817",
     twitterHandle: "@LiquidityLogic"
   },
@@ -21,9 +21,10 @@ window.SITE_CONFIG = {
   cta:          { label: "Follow @LiquidityLogic", href: "https://x.com/LiquidityLogic" },
   secondaryCta: null,   // { label: "...", href: "..." } to show a second button
 
+  // icon: "precision" or "time" (gold line icons drawn in assets/js/main.js), or leave it out
   mottos: [
-    "Unrivaled Precision 📐📏",
-    "Time and Price are Fractal 🕰️ 🏷️"
+    { text: "Unrivaled Precision",        icon: "precision" },
+    { text: "Time and Price are Fractal", icon: "time" }
   ],
 
   socials: [
@@ -34,9 +35,9 @@ window.SITE_CONFIG = {
   // Set to null to hide it.
   latestPost: { dataUrl: "data/latest-post.json", handle: "LiquidityLogic" },
 
-  heroImage: "assets/img/drop-brain.jpg",
+  heroImage: "assets/img/drop-brain.webp",
   heroImageAlt: "A blue water drop falling toward a golden brain that sits on rippling water above candlestick charts",
-  backdrop: "assets/img/ripple-banner.jpg",
+  backdrop: "assets/img/ripple-banner.webp",
 
   disclaimer: "IMHO, FYI, FWIW: this is #TradingEducation, not financial advice. I'm showing you how I build my charts, not telling you what to buy or sell. Markets can and will take your money. Do your own homework.",
   footer: "© {year} #LiquidityLogic™"

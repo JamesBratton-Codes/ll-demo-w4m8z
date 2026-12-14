@@ -10,6 +10,19 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 // X post IDs encode their creation time.
 const idToDate = (id) => new Date(Number((BigInt(id) >> 22n) + 1288834974657n)).toISOString();
 
+// The post's own text is the first "full_text" in its timeline item (a quoted post comes later).
+// Trailing t.co links (attached images or the quoted post) are dropped.
+function postText(item) {
+  const m = item.match(/"full_text":"((?:\\.|[^"\\])*)"/);
+  if (!m) return "";
+  let text;
+  try { text = JSON.parse(`"${m[1]}"`); } catch { return ""; }
+  return text
+    .replace(/(\s*https:\/\/t\.co\/\w+)+\s*$/, "")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .trim();
+}
+
 async function readSaved() {
   try { return JSON.parse(await readFile(OUT, "utf8")); } catch { return null; }
 }
@@ -29,9 +42,11 @@ async function main() {
 
   // Read the timeline items on the profile's Posts tab (replies are not on that tab).
   // Keep only posts written by this account: reposts and links inside post text are skipped.
-  const page = html.replace(/\\"/g, '"');
+  // The post data sits inside a script string, so undo that one layer of escaping first.
+  const page = html.replace(/\\(u[0-9a-fA-F]{4}|.)/g, (_, e) =>
+    e.length === 5 ? String.fromCharCode(parseInt(e.slice(1), 16)) : ({ n: "\n", r: "\r", t: "\t" }[e] ?? e));
   const items = page.split('"client_event_info":{"component":"').slice(1);
-  const ids = [];
+  const posts = [];
   for (const item of items) {
     const component = item.slice(0, item.indexOf('"'));
     if (component !== "organic_tweets" && component !== "pinned_tweets") continue;
@@ -39,24 +54,26 @@ async function main() {
     const author = (item.match(/"screen_name":"(\w+)"/) || [])[1];
     const isRepost = item.includes('"retweeted_status_result"');
     const isReply = /"in_reply_to_status_id_str":"\d+"/.test(item);
-    if (id && author && author.toLowerCase() === HANDLE.toLowerCase() && !isRepost && !isReply) ids.push(id);
+    if (!id || !author || author.toLowerCase() !== HANDLE.toLowerCase() || isRepost || isReply) continue;
+    posts.push({ id, text: postText(item) });
   }
-  if (!ids.length) {
+  if (!posts.length) {
     console.log("No posts found on the page (X may have blocked the request). Keeping the saved post.");
     return;
   }
 
-  const newest = ids.reduce((a, b) => (BigInt(b) > BigInt(a) ? b : a));
-  if (saved && saved.id && BigInt(saved.id) >= BigInt(newest)) {
+  const newest = posts.reduce((a, b) => (BigInt(b.id) > BigInt(a.id) ? b : a));
+  if (saved && saved.id && BigInt(saved.id) >= BigInt(newest.id) && "text" in saved) {
     console.log(`No new post. Newest is still ${saved.id}.`);
     return;
   }
 
   const data = {
     handle: HANDLE,
-    id: newest,
-    url: `https://x.com/${HANDLE}/status/${newest}`,
-    postedAt: idToDate(newest),
+    id: newest.id,
+    url: `https://x.com/${HANDLE}/status/${newest.id}`,
+    text: newest.text,
+    postedAt: idToDate(newest.id),
     checkedAt: new Date().toISOString()
   };
   await mkdir(new URL("../data/", import.meta.url), { recursive: true });

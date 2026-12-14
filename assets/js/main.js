@@ -56,10 +56,23 @@
   bindBtn($("[data-cta2]"), c.secondaryCta);
 
   // Mottos
+  // Gold line icons, drawn with the text colour's stroke so they stay crisp at any size.
+  var ICONS = {
+    precision: '<path d="M4 20V4l16 16z"/><path d="M8 16v-4.5l4.5 4.5z"/><path d="M4 8h2M4 12h2M8 20v-2M12 20v-2"/>',
+    time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
+  };
   var mottos = $("[data-mottos]");
-  (c.mottos || []).forEach(function (t) {
+  (c.mottos || []).forEach(function (m) {
+    if (typeof m === "string") m = { text: m };
     var li = document.createElement("li");
-    li.textContent = t;
+    if (m.icon && ICONS[m.icon]) {
+      li.insertAdjacentHTML("beforeend",
+        '<svg class="mottos__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ICONS[m.icon] + "</svg>");
+    }
+    var span = document.createElement("span");
+    span.textContent = m.text;
+    li.appendChild(span);
     mottos.appendChild(li);
   });
 
@@ -76,7 +89,7 @@
     });
   });
 
-  // Newest X post: the ID comes from data/latest-post.json, X's single-post embed draws it.
+  // Newest X post as a thin strip in the site's own style. Data: data/latest-post.json (GitHub job).
   var feed = $("[data-feed]");
   var lp = c.latestPost;
   if (feed && lp && lp.dataUrl) {
@@ -85,22 +98,36 @@
       .then(function (d) {
         if (!d || !/^\d+$/.test(String(d.id))) throw new Error("no post id");
         var handle = d.handle || lp.handle;
-        var q = document.createElement("blockquote");
-        q.className = "twitter-tweet";
-        q.setAttribute("data-theme", "dark");
-        q.setAttribute("data-dnt", "true");
-        q.setAttribute("data-align", "center");
         var a = document.createElement("a");
-        a.href = "https://twitter.com/" + handle + "/status/" + d.id;
-        a.textContent = "Latest post from @" + handle;
-        q.appendChild(a);
-        feed.appendChild(q);
+        a.className = "feed__link";
+        a.href = "https://x.com/" + handle + "/status/" + d.id;
+        a.target = "_blank"; a.rel = "noopener noreferrer";
+
+        var label = document.createElement("span");
+        label.className = "feed__label";
+        a.setAttribute("aria-label", "Latest post on X from @" + handle);
+        var logo = document.createElement("img");
+        logo.className = "feed__logo";
+        logo.src = "assets/icons/x.svg"; logo.alt = ""; logo.width = 14; logo.height = 14;
+        label.appendChild(logo);
+        var dash = document.createElement("span");
+        dash.className = "feed__dash"; dash.setAttribute("aria-hidden", "true"); dash.textContent = "-";
+        label.appendChild(dash);
+
+        var text = document.createElement("span");
+        text.className = "feed__text";
+        text.textContent = (d.text || "New post from @" + handle).replace(/\s+/g, " ");
+
+        var more = document.createElement("span");
+        more.className = "feed__more";
+        more.setAttribute("aria-hidden", "true");
+        more.textContent = "→";
+
+        a.appendChild(label); a.appendChild(text); a.appendChild(more);
+        feed.appendChild(a);
         feed.hidden = false;
-        var s = document.createElement("script");
-        s.async = true; s.src = "https://platform.twitter.com/widgets.js"; s.charset = "utf-8";
-        document.body.appendChild(s);
       })
-      .catch(function () { /* no saved post yet: leave the section hidden */ });
+      .catch(function () { /* no saved post yet: leave the strip hidden */ });
   }
 
   // Footer
