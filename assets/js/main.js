@@ -76,6 +76,33 @@
     });
   });
 
+  // Newest X post: the ID comes from data/latest-post.json, X's single-post embed draws it.
+  var feed = $("[data-feed]");
+  var lp = c.latestPost;
+  if (feed && lp && lp.dataUrl) {
+    fetch(lp.dataUrl + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        if (!d || !/^\d+$/.test(String(d.id))) throw new Error("no post id");
+        var handle = d.handle || lp.handle;
+        var q = document.createElement("blockquote");
+        q.className = "twitter-tweet";
+        q.setAttribute("data-theme", "dark");
+        q.setAttribute("data-dnt", "true");
+        q.setAttribute("data-align", "center");
+        var a = document.createElement("a");
+        a.href = "https://twitter.com/" + handle + "/status/" + d.id;
+        a.textContent = "Latest post from @" + handle;
+        q.appendChild(a);
+        feed.appendChild(q);
+        feed.hidden = false;
+        var s = document.createElement("script");
+        s.async = true; s.src = "https://platform.twitter.com/widgets.js"; s.charset = "utf-8";
+        document.body.appendChild(s);
+      })
+      .catch(function () { /* no saved post yet: leave the section hidden */ });
+  }
+
   // Footer
   var f = $("[data-footer]");
   if (f) f.textContent = String(c.footer || "").replace("{year}", new Date().getFullYear());
